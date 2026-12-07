@@ -1180,6 +1180,13 @@
             </div>
             
 
+            <!-- Area Konten Dinamis Berdasarkan Menu yang Dipilih -->
+            <div class="px-3 mt-3 mb-5">
+                <div class="card border-0 shadow-sm p-3 bg-white rounded-4" id="teacherContentArea" style="min-height: 250px;">
+                    <!-- Konten interaktif guru -->
+                </div>
+            </div>
+
             <!-- PUSAT INFORMASI SEKOLAH: tautan eksternal, terpisah dari tab fitur guru -->
             <div class="px-3 mt-3" id="teacherSchoolLinks">
                 <div class="mb-2">
@@ -1238,13 +1245,7 @@
                 </div>
             </div>
 
-                        <!-- Area Konten Dinamis Berdasarkan Menu yang Dipilih -->
-            <div class="px-3 mt-3 mb-5">
-                <div class="card border-0 shadow-sm p-3 bg-white rounded-4" id="teacherContentArea" style="min-height: 250px;">
-                    <!-- Konten interaktif guru -->
-                </div>
-            </div>
-        </div>
+                                </div>
     </div>
     
     <!-- MODAL TAMBAH & EDIT SISWA -->
@@ -3462,6 +3463,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
             document.querySelectorAll('#dashboard-teacher .dana-menu-grid button').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active');
             const area=document.getElementById('teacherContentArea'); if(!area)return;
             area.innerHTML='<div class="text-center py-4"><div class="spinner-border text-success"></div><div class="small text-muted mt-2">Memuat Modul SPMI...</div></div>';
+            area.scrollIntoView({behavior:'smooth',block:'nearest'});
             spmiPost({action:'spmi_dashboard'}).then(res=>{if(res.status!=='success'){area.innerHTML='<div class="alert alert-warning">'+(res.message||'Tidak dapat memuat SPMI')+'</div>';return;}renderSPMIDashboard(res);}).catch(e=>{area.innerHTML='<div class="alert alert-danger">Koneksi SPMI gagal: '+e.message+'</div>';});
         }
         function renderSPMIDashboard(d){
@@ -3474,7 +3476,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
             h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mb-3"><h6 class="fw-bold">Daftar kebutuhan bukti resmi (Dokumen 5)</h6><div class="small text-muted mb-2">${d.requirementCount||0} butir kebutuhan bukti. Status di bawah merupakan konfirmasi PIC, bukan verifikasi akhir.</div><div class="d-flex flex-wrap gap-2 small mb-2"><span class="badge bg-success">Tersedia: ${rp.available||0}</span><span class="badge bg-warning text-dark">Belum tersedia: ${rp.missing||0}</span><span class="badge bg-info text-dark">Perlu dilengkapi: ${rp.incomplete||0}</span><span class="badge bg-secondary">Belum dikonfirmasi: ${rp.unconfirmed||0}</span></div>`;
             (d.requirements||[]).forEach(q=>{h+=`<div class="border-bottom py-2"><div class="small fw-semibold">${q.number}. ${escapeHtml(q.title)}</div><div class="small text-muted">${escapeHtml(q.example||'')}</div><div class="small text-success mb-1">${escapeHtml(q.standard)}</div><div class="row g-1"><div class="col-5"><select class="form-select form-select-sm" id="spmiReqStatus_${q.key}_${q.number}"><option value="BELUM_DIKONFIRMASI" ${q.status==='BELUM_DIKONFIRMASI'?'selected':''}>Belum dikonfirmasi</option><option value="TERSEDIA" ${q.status==='TERSEDIA'?'selected':''}>Tersedia</option><option value="BELUM_TERSEDIA" ${q.status==='BELUM_TERSEDIA'?'selected':''}>Belum tersedia</option><option value="PERLU_DILENGKAPI" ${q.status==='PERLU_DILENGKAPI'?'selected':''}>Perlu dilengkapi</option><option value="TIDAK_RELEVAN" ${q.status==='TIDAK_RELEVAN'?'selected':''}>Tidak relevan</option></select></div><div class="col-5"><input class="form-control form-control-sm" id="spmiReqNote_${q.key}_${q.number}" value="${escapeHtml(q.note||'')}" placeholder="Catatan singkat"></div><div class="col-2"><button class="btn btn-outline-success btn-sm w-100" onclick="spmiSaveRequirement('${q.key}','${q.number}')" title="Simpan status"><i class="fas fa-save"></i></button></div></div></div>`;});h+='</div>';
             if(u.role==='coordinator'){h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mb-3"><h6 class="fw-bold">Manajemen Penugasan PIC</h6><div class="small text-muted mb-2">Perubahan hanya dapat dilakukan Koordinator. Akun Teacher harus sudah tercatat pada Data_Guru.</div><button class="btn btn-outline-primary btn-sm" onclick="spmiLoadAssignmentManager()">Kelola 8 PIC</button><div id="spmiAssignmentPanel" class="mt-2"></div></div>`;}
-            h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mb-3"><h6 class="fw-bold">Ajukan bukti</h6><form id="spmiEvidenceForm"><label class="form-label small">Standar</label><select <form id="spmiEvidenceForm"><label class="form-label small">Standar</label><select class="form-select form-select-sm mb-2" name="key" required>${(d.standards||[]).map(s=>`<option value="${s.key}">${s.standard}</option>`).join('')}</select><input class="form-control form-control-sm mb-2" name="title" placeholder="Judul bukti" required><input class="form-control form-control-sm mb-2" name="url" type="url" placeholder="Tautan HTTPS (opsional jika unggah file)"><input class="form-control form-control-sm mb-2" id="spmiEvidenceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div class="form-text mb-2">Unggah file langsung atau masukkan tautan HTTPS.</div><select class="form-select form-select-sm mb-2" name="source"><option value="UPLOAD_SPMI">Upload/tautan langsung SPMI</option><option value="Dokumentasi Sekolah">Dokumentasi Sekolah</option><option value="Jurnal 7KAIH">Jurnal 7KAIH</option><option value="Jabar Beraksi">Jabar Beraksi</option></select><textarea class="form-control form-control-sm mb-2" name="note" rows="2" placeholder="Keterangan singkat"></textarea><button class="btn btn-success btn-sm w-100" type="submit"><i class="fas fa-paper-plane me-1"></i>Ajukan bukti</button></form><div id="spmiFormMsg" class="small mt-2"></div></div>`;
+            h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mb-3"><h6 class="fw-bold">Ajukan bukti</h6><form id="spmiEvidenceForm"><label class="form-label small">Standar</label><select class="form-select form-select-sm mb-2" name="key" required>${(d.standards||[]).map(s=>`<option value="${s.key}">${s.standard}</option>`).join('')}</select><input class="form-control form-control-sm mb-2" name="title" placeholder="Judul bukti" required><input class="form-control form-control-sm mb-2" name="url" type="url" placeholder="Tautan HTTPS (opsional jika unggah file)"><input class="form-control form-control-sm mb-2" id="spmiEvidenceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div class="form-text mb-2">Unggah file langsung atau masukkan tautan HTTPS.</div><select class="form-select form-select-sm mb-2" name="source"><option value="UPLOAD_SPMI">Upload/tautan langsung SPMI</option><option value="Dokumentasi Sekolah">Dokumentasi Sekolah</option><option value="Jurnal 7KAIH">Jurnal 7KAIH</option><option value="Jabar Beraksi">Jabar Beraksi</option></select><textarea class="form-control form-control-sm mb-2" name="note" rows="2" placeholder="Keterangan singkat"></textarea><button class="btn btn-success btn-sm w-100" type="submit"><i class="fas fa-paper-plane me-1"></i>Ajukan bukti</button></form><div id="spmiFormMsg" class="small mt-2"></div></div>`;
             if(['coordinator','secretary','principal','pic'].includes(u.role)) { h+='<div class="card border-0 shadow-sm rounded-4 p-3 mb-3"><h6 class="fw-bold">Referensi bukti dari fitur portal</h6><div class="small text-muted mb-2">Pilih bukti yang sudah tersimpan di Dokumentasi, 7KAIH, atau Jabar Beraksi. File asli tidak disalin.</div><div id="spmiSourceList">'; (d.sources||[]).filter(s=>s.hasUrl&&s.url).slice(0,60).forEach((s,i)=>{h+=`<div class="border-bottom py-2"><div class="small fw-semibold">${escapeHtml(s.title||s.source)}</div><div class="small text-muted">${escapeHtml(s.source)} · ${escapeHtml(s.date||'')}</div><button class="btn btn-outline-success btn-sm mt-1" onclick="spmiLinkSource('${escapeHtml(s.source)}','${escapeHtml(s.id)}','${escapeHtml(s.title||s.source)}','${escapeHtml(s.url||'')}')">Hubungkan sebagai bukti</button></div>`;}); h+='</div></div>'; }
             h+='<div class="card border-0 shadow-sm rounded-4 p-3"><h6 class="fw-bold">Bank bukti SPMI</h6>';
             (d.evidence||[]).slice().reverse().forEach(e=>{h+=`<div class="border-bottom py-2"><div class="fw-semibold small">${e.title}</div><div class="small text-muted">${e.source} · ${e.uploader||''}</div><div class="d-flex justify-content-between align-items-center mt-1"><span class="badge ${e.status==='TERVERIFIKASI'?'bg-success':e.status==='PERLU_REVISI'?'bg-warning text-dark':'bg-secondary'}">${e.status}</span><a class="small" href="${e.url}" target="_blank" rel="noopener">Buka bukti</a></div>`;
