@@ -551,6 +551,7 @@
                     <li><a id="nav-7kaih"><i class="fas fa-seedling"></i> Jurnal 7KAIH</a></li>
                     <li><a id="nav-dokumentasi"><i class="fas fa-folder-open"></i> Dokumentasi Sekolah</a></li>
                     <li><a id="nav-jabar"><i class="fas fa-chart-line"></i> Jabar Beraksi</a></li>
+                    <li><a id="nav-spmi"><i class="fas fa-shield-alt"></i> SPMI</a></li>
                     <li class="mt-4"><hr class="text-secondary border-2 opacity-25"></li>
                     <li><a id="nav-tampilan"><i class="fas fa-paint-brush"></i> Tampilan Visual</a></li>
                 </ul>
@@ -850,6 +851,13 @@
                         </div></div>
                     </div>
                     <!-- SECTION TAMPILAN VISUAL -->
+                    <!-- SPMI ADMIN: modul mandiri; tidak menyentuh komponen absensi -->
+                    <div id="section-spmi" class="content-section">
+                        <div id="adminSPMIContent" class="card card-custom p-3 p-md-4">
+                            <div class="text-center text-muted py-4"><i class="fas fa-shield-alt text-success fs-2 mb-2"></i><div class="fw-bold">Modul SPMI</div><div class="small">Pilih menu SPMI untuk memuat data.</div></div>
+                        </div>
+                    </div>
+
                     <div id="section-tampilan" class="content-section">
                         <h4 class="fw-bold mb-4">Pilih Tema & Tampilan</h4>
                         <div class="row">
@@ -2569,6 +2577,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
         document.getElementById('nav-7kaih').addEventListener('click', () => { changePage('section-7kaih', 'nav-7kaih'); init7KAIHMonth(); loadJurnal7KAIH('admin'); });
         document.getElementById('nav-dokumentasi').addEventListener('click', () => { changePage('section-dokumentasi', 'nav-dokumentasi'); initDokSekolahMonth(); loadDokSekolah(); loadStorageDokSekolah(); });
         document.getElementById('nav-jabar').addEventListener('click', () => { changePage('section-jabar', 'nav-jabar'); initJabarBeraksi(); });
+        document.getElementById('nav-spmi').addEventListener('click', () => { changePage('section-spmi', 'nav-spmi'); openSPMIDashboard(null, 'admin'); });
         document.getElementById('nav-tampilan').addEventListener('click', () => changePage('section-tampilan', 'nav-tampilan'));
         document.getElementById('menu-toggle').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('sidebar').classList.toggle('collapsed'); });
         document.getElementById('btnLogout').addEventListener('click', (e) => { e.preventDefault(); currentAdminBackupPassword=''; document.getElementById('dashboard-admin').classList.remove('active'); document.getElementById('login-section').style.display = 'flex'; });
@@ -3455,17 +3464,23 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
             }
         }
         
+        window.spmiActiveContext = window.spmiActiveContext || 'teacher';
         function spmiPost(payload){
-            payload.id=loggedInTeacherNip||''; payload.password=currentTeacherSessionPassword||'';
+            const isAdmin = document.getElementById('dashboard-admin')?.classList.contains('active');
+            if(isAdmin){ payload.auth_role='admin'; payload.auth_password=currentAdminBackupPassword||''; }
+            else { payload.id=loggedInTeacherNip||''; payload.password=currentTeacherSessionPassword||''; }
             return fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'}).then(r=>r.json());
         }
-        function openSPMIDashboard(btn){
-            document.querySelectorAll('#dashboard-teacher .dana-menu-grid button').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active');
-            const area=document.getElementById('teacherContentArea'); if(!area)return;
+        function openSPMIDashboard(btn, context){
+            const isAdmin = (context==='admin') || document.getElementById('dashboard-admin')?.classList.contains('active');
+            window.spmiActiveContext = isAdmin ? 'admin' : 'teacher';
+            if(!isAdmin){ document.querySelectorAll('#dashboard-teacher .dana-menu-grid button').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active'); }
+            const area=document.getElementById(isAdmin?'adminSPMIContent':'teacherContentArea'); if(!area)return;
             area.innerHTML='<div class="text-center py-4"><div class="spinner-border text-success"></div><div class="small text-muted mt-2">Memuat Modul SPMI...</div></div>';
             area.scrollIntoView({behavior:'smooth',block:'nearest'});
             spmiPost({action:'spmi_dashboard'}).then(res=>{if(res.status!=='success'){area.innerHTML='<div class="alert alert-warning">'+(res.message||'Tidak dapat memuat SPMI')+'</div>';return;}renderSPMIDashboard(res);}).catch(e=>{area.innerHTML='<div class="alert alert-danger">Koneksi SPMI gagal: '+e.message+'</div>';});
         }
+        function spmiReloadDashboard(){ openSPMIDashboard(null, window.spmiActiveContext==='admin'?'admin':'teacher'); }
         // Navigasi halaman Modul SPMI: tampilan kotak tanpa daftar panjang.
         window.spmiPageState = window.spmiPageState || {requirements:1, sources:1, evidence:1};
         window.spmiDashboardCache = window.spmiDashboardCache || null;
@@ -3506,7 +3521,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
           <div class="card border-0 shadow-sm rounded-4 p-3"><form id="spmiEvidenceForm"><label class="form-label small">Standar</label><select class="form-select form-select-sm mb-2" name="key" required>${(d.standards||[]).map(s=>`<option value="${s.key}" ${s.key===key?'selected':''}>${escapeHtml(s.standard)}</option>`).join('')}</select><input class="form-control form-control-sm mb-2" name="title" placeholder="Judul bukti" value="${x?escapeHtml('['+no+'] '+x.title):''}" required><input class="form-control form-control-sm mb-2" name="url" type="url" placeholder="Tautan HTTPS (opsional jika unggah file)"><input class="form-control form-control-sm mb-2" id="spmiEvidenceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div class="form-text mb-2">Unggah file langsung atau masukkan tautan HTTPS.</div><select class="form-select form-select-sm mb-2" name="source"><option value="UPLOAD_SPMI">Upload/tautan langsung SPMI</option><option value="Dokumentasi Sekolah">Dokumentasi Sekolah</option><option value="Jurnal 7KAIH">Jurnal 7KAIH</option><option value="Jabar Beraksi">Jabar Beraksi</option></select><textarea class="form-control form-control-sm mb-2" name="note" rows="2" placeholder="Keterangan singkat">${x?'Untuk indikator '+no+'. '+x.title:''}</textarea><button class="btn btn-success btn-sm w-100" type="submit"><i class="fas fa-paper-plane me-1"></i>Ajukan bukti</button></form><div id="spmiFormMsg" class="small mt-2"></div></div>`;
         }
         function renderSPMIDashboard(d){
-            window.spmiDashboardCache=d; const area=document.getElementById('teacherContentArea');if(!area)return;
+            window.spmiDashboardCache=d; const isAdmin=window.spmiActiveContext==='admin' && document.getElementById('dashboard-admin')?.classList.contains('active'); const area=document.getElementById(isAdmin?'adminSPMIContent':'teacherContentArea');if(!area)return;
             const u=d.user||{},c=d.counts||{},v=window.spmiCompactState.view||'home';
             let h=`<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="fw-bold text-success mb-1"><i class="fas fa-shield-alt me-2"></i>SPMI · Instrumen Pengawas</h5><div class="small text-muted">${escapeHtml(u.name||'')} · ${escapeHtml(u.role||'')}</div></div><span class="badge bg-success">2026</span></div>`;
             if(v==='home'){
@@ -3514,19 +3529,19 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
               h+=`<div class="alert alert-success py-2 small mb-3"><b>Acuan utama: 41 indikator pengawas.</b><br>Unggah bukti sesuai indikator. Satu dokumen dapat ditautkan ke lebih dari satu indikator yang relevan.</div><h6 class="fw-bold mb-2">Pilih Standar Penilaian</h6><div class="row g-2">`;
               SPMI_STD_NAMES.forEach((name,i)=>{const n=SPMI_INDICATORS.filter(x=>parseInt(x.no.split('.')[0],10)===i+1).length;h+=`<div class="col-6"><button class="btn btn-light border w-100 text-start p-3 h-100" onclick="spmiOpenView('indicators',${i})"><span class="small text-success fw-bold">STANDAR ${i+1}</span><div class="fw-semibold small">${name}</div><span class="text-muted small">${n} indikator <i class="fas fa-chevron-right float-end mt-1"></i></span></button></div>`;});h+='</div>';
               h+=`<div class="row g-2 mt-2"><div class="col-6"><button class="btn btn-outline-success w-100 btn-sm" onclick="spmiOpenView('submit')"><i class="fas fa-upload me-1"></i>Ajukan Bukti</button></div><div class="col-6"><button class="btn btn-outline-primary w-100 btn-sm" onclick="spmiOpenView('bank')"><i class="fas fa-folder me-1"></i>Bank Bukti (${(d.evidence||[]).length})</button></div><div class="col-12"><button class="btn btn-outline-secondary w-100 btn-sm" onclick="spmiOpenView('sources')"><i class="fas fa-link me-1"></i>Referensi Bukti dari Portal</button></div></div>`;
-              if(u.role==='coordinator')h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mt-3"><h6 class="fw-bold">Manajemen Penugasan PIC</h6><div class="small text-muted mb-2">Kelola penanggung jawab delapan standar.</div><button class="btn btn-outline-primary btn-sm w-100" onclick="spmiLoadAssignmentManager()">Kelola 8 PIC</button><div id="spmiAssignmentPanel" class="mt-2"></div></div>`;
+              if(['coordinator','admin'].includes(u.role))h+=`<div class="card border-0 shadow-sm rounded-4 p-3 mt-3"><h6 class="fw-bold">Manajemen Penugasan PIC</h6><div class="small text-muted mb-2">Kelola penanggung jawab delapan standar.</div><button class="btn btn-outline-primary btn-sm w-100" onclick="spmiLoadAssignmentManager()">Kelola 8 PIC</button><div id="spmiAssignmentPanel" class="mt-2"></div></div>`;
             } else if(v==='indicators') h+=spmiRenderIndicatorList(d);
             else if(v==='submit') h+=spmiRenderSubmit(d);
             else if(v==='bank'){
               h+=`<div class="d-flex justify-content-between mb-2"><button class="btn btn-sm btn-outline-secondary" onclick="spmiOpenView('home')">Kembali</button><b>Bank Bukti SPMI</b></div>`;
               const arr=(d.evidence||[]).slice().reverse();if(!arr.length)h+='<div class="alert alert-light">Belum ada bukti yang diajukan.</div>';
-              arr.forEach(e=>{h+=`<div class="card border-0 shadow-sm p-3 mb-2"><b class="small">${escapeHtml(e.title)}</b><div class="small text-muted">${escapeHtml(e.source)} · ${escapeHtml(e.uploader||'')}</div><div class="d-flex justify-content-between align-items-center mt-2"><span class="badge ${e.status==='TERVERIFIKASI'?'bg-success':e.status==='PERLU_REVISI'?'bg-warning text-dark':'bg-secondary'}">${escapeHtml(e.status)}</span><a class="small" href="${escapeHtml(e.url)}" target="_blank" rel="noopener">Buka bukti</a></div>`;if(['coordinator','secretary'].includes(u.role)&&e.status==='DIAJUKAN')h+=`<div class="d-flex gap-1 mt-2"><button class="btn btn-success btn-sm" onclick="spmiReview('${e.id}','TERVERIFIKASI')">Verifikasi</button><button class="btn btn-outline-warning btn-sm" onclick="spmiReview('${e.id}','PERLU_REVISI')">Minta revisi</button></div>`;h+='</div>';});
+              arr.forEach(e=>{h+=`<div class="card border-0 shadow-sm p-3 mb-2"><b class="small">${escapeHtml(e.title)}</b><div class="small text-muted">${escapeHtml(e.source)} · ${escapeHtml(e.uploader||'')}</div><div class="d-flex justify-content-between align-items-center mt-2"><span class="badge ${e.status==='TERVERIFIKASI'?'bg-success':e.status==='PERLU_REVISI'?'bg-warning text-dark':'bg-secondary'}">${escapeHtml(e.status)}</span><a class="small" href="${escapeHtml(e.url)}" target="_blank" rel="noopener">Buka bukti</a></div>`;if(['coordinator','secretary','admin'].includes(u.role)&&e.status==='DIAJUKAN')h+=`<div class="d-flex gap-1 mt-2"><button class="btn btn-success btn-sm" onclick="spmiReview('${e.id}','TERVERIFIKASI')">Verifikasi</button><button class="btn btn-outline-warning btn-sm" onclick="spmiReview('${e.id}','PERLU_REVISI')">Minta revisi</button></div>`;h+='</div>';});
             } else if(v==='sources'){
               h+=`<div class="d-flex justify-content-between mb-2"><button class="btn btn-sm btn-outline-secondary" onclick="spmiOpenView('home')">Kembali</button><b>Referensi dari Portal</b></div><div class="small text-muted mb-2">Pilih dokumen dari Dokumentasi, Jurnal 7KAIH, atau Jabar Beraksi. File asli tidak disalin.</div>`;
               (d.sources||[]).filter(s=>s.hasUrl&&s.url).forEach(s=>{h+=`<div class="border-bottom py-2"><b class="small">${escapeHtml(s.title||s.source)}</b><div class="small text-muted">${escapeHtml(s.source)} · ${escapeHtml(s.date||'')}</div><button class="btn btn-outline-success btn-sm mt-1" onclick="spmiLinkSource('${escapeHtml(s.source)}','${escapeHtml(s.id)}','${escapeHtml(s.title||s.source)}','${escapeHtml(s.url||'')}')">Hubungkan sebagai bukti</button></div>`;});
             }
             area.innerHTML=h;
-            const f=document.getElementById('spmiEvidenceForm');if(f)f.addEventListener('submit',function(ev){ev.preventDefault();const fd=new FormData(f),obj={action:'spmi_submit_evidence'};fd.forEach((v,k)=>{if(typeof v==='string')obj[k]=v;});const file=document.getElementById('spmiEvidenceFile')?.files?.[0];const m=document.getElementById('spmiFormMsg');m.textContent='Mengirim...';const send=function(){spmiPost(obj).then(r=>{m.textContent=r.message||'';if(r.status==='success'){window.spmiCompactState.view='bank';openSPMIDashboard(document.querySelector('#dashboard-teacher .dana-menu-grid button[onclick*="openSPMIDashboard"]'));}}).catch(()=>m.textContent='Gagal mengirim bukti.');};if(file){if(file.size>8*1024*1024){m.textContent='Ukuran file maksimal 8 MB.';return;}const rd=new FileReader();rd.onload=function(){obj.fileName=file.name;obj.fileMime=file.type||'application/octet-stream';obj.fileBase64=String(rd.result).split(',')[1]||'';send();};rd.onerror=function(){m.textContent='File tidak dapat dibaca.';};rd.readAsDataURL(file);}else send();});
+            const f=document.getElementById('spmiEvidenceForm');if(f)f.addEventListener('submit',function(ev){ev.preventDefault();const fd=new FormData(f),obj={action:'spmi_submit_evidence'};fd.forEach((v,k)=>{if(typeof v==='string')obj[k]=v;});const file=document.getElementById('spmiEvidenceFile')?.files?.[0];const m=document.getElementById('spmiFormMsg');m.textContent='Mengirim...';const send=function(){spmiPost(obj).then(r=>{m.textContent=r.message||'';if(r.status==='success'){window.spmiCompactState.view='bank';spmiReloadDashboard();}}).catch(()=>m.textContent='Gagal mengirim bukti.');};if(file){if(file.size>8*1024*1024){m.textContent='Ukuran file maksimal 8 MB.';return;}const rd=new FileReader();rd.onload=function(){obj.fileName=file.name;obj.fileMime=file.type||'application/octet-stream';obj.fileBase64=String(rd.result).split(',')[1]||'';send();};rd.onerror=function(){m.textContent='File tidak dapat dibaca.';};rd.readAsDataURL(file);}else send();});
         }
         function escapeHtml(v){return String(v||'').replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c];});}
         function spmiLoadAssignmentManager(){
@@ -3546,9 +3561,9 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
             if(msg)msg.textContent='Menyimpan penugasan...';
             spmiPost({action:'spmi_save_assignment',key:key,teacherNip:teacherNip,active:'AKTIF'}).then(r=>{if(msg)msg.textContent=r.message||'';if(r.status==='success')spmiLoadAssignmentManager();}).catch(e=>{if(msg)msg.textContent=e.message;});
         }
-        function spmiLinkSource(source,id,title,url){const no=prompt('Masukkan kode indikator pengawas (contoh: 1.1 atau 8.5)');if(!no)return;const indicator=SPMI_INDICATORS.find(x=>x.no===no.trim());if(!indicator){alert('Kode indikator tidak ditemukan. Gunakan kode 1.1 sampai 8.5 sesuai instrumen pengawas.');return;}const key=spmiIndicatorKey(indicator.no);spmiPost({action:'spmi_link_source',source:source,sourceId:id,title:'['+indicator.no+'] '+title,url:url,key:key,note:'Bukti untuk indikator '+indicator.no+': '+indicator.title}).then(r=>{alert(r.message||'Selesai');if(r.status==='success'){window.spmiCompactState.view='home';openSPMIDashboard(document.querySelector('#dashboard-teacher .dana-menu-grid button[onclick*="openSPMIDashboard"]'));}});}
-        function spmiReview(id,status){const note=prompt('Catatan verifikasi (opsional):')||'';spmiPost({action:'spmi_review_evidence',id:id,status:status,note:note}).then(r=>{alert(r.message||'Selesai');if(r.status==='success')openSPMIDashboard(document.querySelector('#dashboard-teacher .dana-menu-grid button[onclick*="openSPMIDashboard"]'));});}
-        function spmiSaveRequirement(key,number){const s=document.getElementById('spmiReqStatus_'+key+'_'+number);const n=document.getElementById('spmiReqNote_'+key+'_'+number);if(!s)return;spmiPost({action:'spmi_update_requirement_status',key:key,number:number,status:s.value,note:n?n.value:''}).then(r=>{if(r.status==='success'){const b=document.querySelector('#dashboard-teacher .dana-menu-grid button[onclick*="openSPMIDashboard"]');openSPMIDashboard(b);}else alert(r.message||'Gagal menyimpan status.');}).catch(e=>alert('Koneksi gagal: '+e.message));}
+        function spmiLinkSource(source,id,title,url){const no=prompt('Masukkan kode indikator pengawas (contoh: 1.1 atau 8.5)');if(!no)return;const indicator=SPMI_INDICATORS.find(x=>x.no===no.trim());if(!indicator){alert('Kode indikator tidak ditemukan. Gunakan kode 1.1 sampai 8.5 sesuai instrumen pengawas.');return;}const key=spmiIndicatorKey(indicator.no);spmiPost({action:'spmi_link_source',source:source,sourceId:id,title:'['+indicator.no+'] '+title,url:url,key:key,note:'Bukti untuk indikator '+indicator.no+': '+indicator.title}).then(r=>{alert(r.message||'Selesai');if(r.status==='success'){window.spmiCompactState.view='home';spmiReloadDashboard();}});}
+        function spmiReview(id,status){const note=prompt('Catatan verifikasi (opsional):')||'';spmiPost({action:'spmi_review_evidence',id:id,status:status,note:note}).then(r=>{alert(r.message||'Selesai');if(r.status==='success')spmiReloadDashboard();});}
+        function spmiSaveRequirement(key,number){const s=document.getElementById('spmiReqStatus_'+key+'_'+number);const n=document.getElementById('spmiReqNote_'+key+'_'+number);if(!s)return;spmiPost({action:'spmi_update_requirement_status',key:key,number:number,status:s.value,note:n?n.value:''}).then(r=>{if(r.status==='success'){spmiReloadDashboard();}else alert(r.message||'Gagal menyimpan status.');}).catch(e=>alert('Koneksi gagal: '+e.message));}
 
         function getHTMLKepsek() {
             return `
